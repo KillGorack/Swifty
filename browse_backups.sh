@@ -3,8 +3,9 @@
 # Each snapshot is a folder by date: ~/Backups/snapshots/<date>/mnt/ssd225/Pictures/...
 # Copy anything you need out of it; nothing there can be changed.
 
-export RESTIC_REPOSITORY=/mnt/routerdrive/restic
-export RESTIC_PASSWORD_FILE="${SWIFTY_HOME:-$HOME/.config/swifty}/secrets/restic_pass.txt"
+SWIFTY_HOME="${SWIFTY_HOME:-$HOME/.config/swifty}"
+export RESTIC_REPOSITORY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["settings"]["drive_backup"]["repo"])' "$SWIFTY_HOME/config.json")"
+export RESTIC_PASSWORD_FILE="$SWIFTY_HOME/secrets/restic_pass.txt"
 
 mkdir -p ~/Backups
 echo "Opening ~/Backups ... (Ctrl+C here to close it)"

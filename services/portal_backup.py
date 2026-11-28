@@ -18,7 +18,8 @@ from services.cron import CronJob, run_pending
 SERVICE_NAME = "portal_backup"
 
 API_URL = "https://www.killgorack.com/PX4/api.php"
-DEST = Path(service_settings(SERVICE_NAME)["dest"]).expanduser()
+_DEST = service_settings(SERVICE_NAME)["dest"]
+DEST = Path(_DEST).expanduser() if _DEST else None
 MAX_BYTES = 1 << 30        # keep the newest copies that fit in 1 GB together (always at least one)
 SCHEDULE = "30 5 * * *"    # daily 05:30, also once at service start
 
@@ -143,6 +144,11 @@ def pull(queue):
 # Service entrypoint
 # -------------------------
 def main(queue, shutdown_event: Event):
+    if DEST is None:
+        log(queue, "NOK", "Not configured: set settings.portal_backup.dest in config.json, then restart.")
+        shutdown_event.wait()
+        return
+
     log(queue, "OK", "Portal backup service started.")
 
     job = CronJob(SCHEDULE, pull, queue)

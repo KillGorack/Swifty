@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+- systemd unit starts `python -m swifty` from the pipx venv; the `swifty` script in `~/.local/bin` cannot be executed by systemd under SELinux.
+- No machine paths in the code: `portal_backup.dest` and `drive_backup.repo/extra_sources/excludes` must be set in `config.json`; until then the service reports "Not configured" and idles.
+- `browse_backups.sh` reads the restic repository from `config.json`.
+
 ## 0.2.0
 - Data moved to `~/.config/swifty` (`SWIFTY_HOME` overrides): `config.json`, `settings.db`, `secrets/`, `logs/`. An old in-place install is copied over on first run.
 - Per-machine on/off for each service (`config.json`, and Enable/Disable in the dashboard). A new machine starts with everything off.

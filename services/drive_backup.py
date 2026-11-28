@@ -129,6 +129,11 @@ def run_backup(queue, shutdown_event):
 # Service entrypoint
 # -------------------------
 def main(queue, shutdown_event: Event):
+    if not REPO:
+        log(queue, "NOK", "Not configured: set settings.drive_backup.repo in config.json, then restart.")
+        shutdown_event.wait()
+        return
+
     log(queue, "OK", "Drive backup service started.")
 
     job = CronJob(SCHEDULE, run_backup, queue, shutdown_event)

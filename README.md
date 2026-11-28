@@ -26,7 +26,7 @@ The core always includes flask, requests and croniter. `screens` adds watchdog, 
 ```
 swifty                               # foreground; dashboard at http://localhost:8765; Ctrl+C stops it
 ```
-This creates `~/.config/swifty/`. A fresh machine starts with every service **off**: open the dashboard and press Enable on the ones it should run (or edit `config.json`, see `config.example.json`). Then copy or recreate `settings.db` for this machine (backup jobs and screenshot folders live there).
+This creates `~/.config/swifty/`. A fresh machine starts with every service **off**: open the dashboard and press Enable on the ones it should run (or edit `config.json`, see `config.example.json`). Then copy or recreate `settings.db` for this machine (backup jobs and screenshot folders live there). `portal_backup` and `drive_backup` need their paths in `config.json` under `settings` (see `config.example.json`); until set, they report "Not configured" and do nothing.
 
 **4. Run at boot (no login needed).** The unit file is in the repo, not in the pipx install:
 ```
@@ -34,7 +34,7 @@ git clone https://github.com/KillGorack/Swifty /tmp/swifty-src
 sudo cp /tmp/swifty-src/swifty.service /etc/systemd/system/     # edit User= and the paths if the account is not "dave"
 sudo systemctl daemon-reload && sudo systemctl enable --now swifty
 ```
-Logs: `~/.config/swifty/logs/swiftsync.log`. Stop the foreground `swifty` first; two copies fight over port 8765 and run every job twice.
+The unit starts the pipx venv's `python -m swifty` rather than the `swifty` script: SELinux (Fedora) blocks a system service from executing files in the home folder (`status=203/EXEC`, "Permission denied"). Logs: `~/.config/swifty/logs/swiftsync.log`. Stop the foreground `swifty` first; two copies fight over port 8765 and run every job twice.
 
 ### Update
 On the dev machine: change the code, bump `VERSION` in `version.py`, commit and push. On each machine:

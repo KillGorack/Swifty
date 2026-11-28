@@ -19,23 +19,13 @@ SERVICES = ["backups", "screens", "organize_music", "speed_test", "portal_backup
 
 SECRET_FILES = ["key.txt", "portal_key.txt", "restic_pass.txt"]
 
-# Per-service settings that differ from machine to machine.
-# config.json can override any of these under "settings": {"<service>": {...}}
+# Per-service settings that differ from machine to machine. They have no usable
+# default: the service says "not configured" until config.json provides them:
+#   "settings": {"portal_backup": {"dest": "..."}, "drive_backup": {"repo": "...", ...}}
+# See config.example.json.
 SERVICE_DEFAULTS = {
-    "portal_backup": {
-        "dest": "/mnt/ssd450/archives/PXDB",
-    },
-    "drive_backup": {
-        "repo": "/mnt/routerdrive/restic",
-        "extra_sources": ["/mnt/ssd450/archives/PXDB"],
-        "excludes": [
-            "/mnt/ssd450/Game Projects/Unity/*/Library",
-            "/mnt/ssd450/Game Projects/Unity/*/Temp",
-            "/mnt/ssd450/Game Projects/Unity/*/Logs",
-            "/mnt/ssd450/Game Projects/Unity/*/obj",
-            "/mnt/ssd450/Game Projects/**/.godot",
-        ],
-    },
+    "portal_backup": {"dest": ""},
+    "drive_backup": {"repo": "", "extra_sources": [], "excludes": []},
 }
 
 
