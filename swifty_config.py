@@ -75,6 +75,26 @@ def _copy_private(src: Path, dst: Path):
     os.chmod(dst, 0o600)
 
 
+def _create_db():
+    """An empty settings database with the tables the services read."""
+    import sqlite3
+    con = sqlite3.connect(db_path())
+    with con:
+        con.executescript("""
+            CREATE TABLE IF NOT EXISTS backups (
+                name TEXT, sourcepath TEXT, archivepath TEXT, interval TEXT, archivecount INTEGER);
+            CREATE TABLE IF NOT EXISTS paths (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT, game TEXT);
+            CREATE TABLE IF NOT EXISTS stg (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, param TEXT);
+        """)
+        # Screens needs these two filled in; the music paths are optional (defaults under ~/Music)
+        con.executemany("INSERT INTO stg (name, param) VALUES (?, ?)",
+                        [("url", ""), ("formIdent", "")])
+    con.close()
+    os.chmod(db_path(), 0o600)
+
+
 def ensure_home() -> list:
     """Create the data folder and copy old files into it (never overwrites, never deletes).
 
@@ -98,6 +118,10 @@ def ensure_home() -> list:
                 notes.append(f"Migrated {src} -> {dst}")
                 legacy_found = True
                 break
+
+    if not db_path().exists():
+        _create_db()
+        notes.append(f"Created empty {db_path()}: add your backup jobs, screenshot folders and settings")
 
     if not config_path().exists():
         # An existing install keeps running everything; a fresh machine starts with nothing on.

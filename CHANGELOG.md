@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- `swifty init` creates the data folder, an empty `settings.db` (tables `backups`, `paths`, `stg`) and a `config.json` with every service off, then exits. The first normal start does the same.
+
 ## 0.2.2
 - A service whose Python packages are not installed (see the `screens` / `music` extras) shows as "not available" in the dashboard with no Enable button, and is not started.
 

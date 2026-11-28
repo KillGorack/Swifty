@@ -22,13 +22,22 @@ pipx install "swifty[all] @ git+https://github.com/KillGorack/Swifty"        # e
 ```
 The core always includes flask, requests and croniter. `screens` adds watchdog, `music` adds watchdog and tinytag. To add one later, re-run the install line with `--force`. System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary at `/usr/local/bin/speedtest` (speed_test).
 
-**3. First run**
+**3. Create the data folder, then edit it**
+```
+swifty init                          # creates ~/.config/swifty/ and exits; starts nothing
+```
+It creates `config.json` (every service off), an empty `settings.db` and `secrets/`. Then edit, with Swifty stopped:
+- `config.json`: set the services this machine runs to `true`; set `settings` paths for `portal_backup` / `drive_backup` if used (see `config.example.json`).
+- `settings.db` (any SQLite editor): rows in `backups` (name, sourcepath, archivepath, interval, archivecount), `paths` (screenshot folders), and `stg` (`url` and `formIdent` for screens; optional `music_library`, `music_drop`).
+- `secrets/`: `key.txt` for screens (mode 600), `portal_key.txt` and `restic_pass.txt` only if those services run here.
+
+**4. Start**
 ```
 swifty                               # foreground; dashboard at http://localhost:8765; Ctrl+C stops it
 ```
-This creates `~/.config/swifty/`. A fresh machine starts with every service **off**: open the dashboard and press Enable on the ones it should run (or edit `config.json`, see `config.example.json`). Then copy or recreate `settings.db` for this machine (backup jobs and screenshot folders live there). `portal_backup` and `drive_backup` need their paths in `config.json` under `settings` (see `config.example.json`); until set, they report "Not configured" and do nothing.
+Or run it at boot, next step. A service whose packages are not installed shows as "not available".
 
-**4. Run at boot (no login needed).** The unit file is in the repo, not in the pipx install:
+**5. Run at boot (no login needed).** The unit file is in the repo, not in the pipx install:
 ```
 git clone https://github.com/KillGorack/Swifty /tmp/swifty-src
 sudo cp /tmp/swifty-src/swifty.service /etc/systemd/system/     # edit User= and the paths if the account is not "dave"

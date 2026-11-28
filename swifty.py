@@ -258,6 +258,11 @@ class ServiceManager:
 
 def main():
     notes = swifty_config.ensure_home()   # first run: create the data folder, migrate old files
+    if "init" in sys.argv[1:]:            # `swifty init`: create the data folder and stop
+        print(f"Data folder ready: {swifty_config.home()}")
+        for note in notes:
+            print(" ", note)
+        return
     manager = ServiceManager()
     for note in notes:
         logging.info(note)
