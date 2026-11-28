@@ -30,14 +30,14 @@ It creates `config.json` (every service off), an empty `settings.db` and `secret
 
 | Service | `stg` names (a blank value = "Not configured", the service waits) |
 |---|---|
-| screens | `url`, `formIdent` (**set these**); `screens_post_delay` |
-| organize_music | `music_drop` (source), `music_library` (destination) (**set these**); `music_extensions`, `music_settle_delay` |
-| backups | `backups_schedule_day` / `_week` / `_month` (what the interval names mean), `backups_excludes` |
-| speed_test | `speedtest_api_url` (**set this**); `speedtest_schedule`, `speedtest_binary`, `speedtest_server_list_url`, `speedtest_ping_candidates`, `speedtest_ping_timeout` |
-| portal_backup | `portal_api_url`, `portal_dest` (**set these**); `portal_max_gb`, `portal_schedule` |
-| drive_backup | `drive_repo` (**set this**), `drive_extra_sources`, `drive_excludes`; `drive_schedule`, `drive_catch_up_days`, `drive_keep_weekly`, `drive_keep_monthly` |
+| screens | `screens_upload_url`, `screens_form_identifier` (**set these**); `screens_upload_delay_seconds` |
+| organize_music | `music_drop_folder` (source), `music_library_folder` (destination) (**set these**); `music_file_types`, `music_copy_wait_seconds` |
+| backups | `backups_interval_day` / `_week` / `_month` (what the interval names mean), `backups_exclude_patterns` |
+| speed_test | `speedtest_results_url` (**set this**); `speedtest_schedule`, `speedtest_program_path`, `speedtest_server_list_url`, `speedtest_servers_to_ping`, `speedtest_ping_timeout_seconds` |
+| portal_backup | `portal_api_url`, `portal_download_folder` (**set these**); `portal_keep_max_gb`, `portal_schedule` |
+| drive_backup | `drive_restic_repository` (**set this**), `drive_extra_folders`, `drive_exclude_patterns`; `drive_schedule`, `drive_catch_up_after_days`, `drive_keep_weekly_snapshots`, `drive_keep_monthly_snapshots` |
 
-Lists (`drive_extra_sources`, `drive_excludes`, `backups_excludes`) take one entry per line. Schedules are cron expressions: minute hour day-of-month month day-of-week.
+Lists (`drive_extra_folders`, `drive_exclude_patterns`, `backups_exclude_patterns`) take one entry per line. Schedules are cron expressions: minute hour day-of-month month day-of-week.
 - `secrets/`: `key.txt` for screens (mode 600), `portal_key.txt` and `restic_pass.txt` only if those services run here.
 
 **4. Start**

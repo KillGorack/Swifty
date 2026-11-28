@@ -79,39 +79,39 @@ def _copy_private(src: Path, dst: Path):
 # Lists take one entry per line. Cron schedules are: minute hour day-of-month month day-of-week.
 STG_DEFAULTS = {
     # screens
-    "url": "",                                   # upload address
-    "formIdent": "",                             # form ID
-    "screens_post_delay": "5",                   # seconds to wait after a new screenshot appears
+    "screens_upload_url": "",                    # address the screenshots are posted to
+    "screens_form_identifier": "",               # which form on the server they belong to
+    "screens_upload_delay_seconds": "5",                   # seconds to wait after a new screenshot appears
     # organize_music
-    "music_drop": "",                            # source: folder you drop files into
-    "music_library": "",                         # destination: the organized library
-    "music_extensions": ".mp3 .flac .m4a .wav .opus .ogg",   # file types it sorts (space separated)
-    "music_settle_delay": "2",                   # seconds to wait for a file to finish copying
+    "music_drop_folder": "",                            # source: folder you drop files into
+    "music_library_folder": "",                         # destination: the organized library
+    "music_file_types": ".mp3 .flac .m4a .wav .opus .ogg",   # file types it sorts (space separated)
+    "music_copy_wait_seconds": "2",                   # seconds to wait for a file to finish copying
     # backups (the jobs themselves are rows of the backups table)
-    "backups_schedule_day": "0 1 * * *",         # what interval "day" means: daily 01:00
-    "backups_schedule_week": "0 2 * * 1",        # "week": Monday 02:00
-    "backups_schedule_month": "0 3 1 * *",       # "month": the 1st at 03:00
-    "backups_excludes": "Unity/*/Library\nUnity/*/Temp\nUnity/*/Logs\nUnity/*/obj\n.godot",   # folders left out of every zip
+    "backups_interval_day": "0 1 * * *",         # what interval "day" means: daily 01:00
+    "backups_interval_week": "0 2 * * 1",        # "week": Monday 02:00
+    "backups_interval_month": "0 3 1 * *",       # "month": the 1st at 03:00
+    "backups_exclude_patterns": "Unity/*/Library\nUnity/*/Temp\nUnity/*/Logs\nUnity/*/obj\n.godot",   # folders left out of every zip
     # speed_test
     "speedtest_schedule": "0 * * * *",           # every hour
-    "speedtest_api_url": "",                     # where results are posted
+    "speedtest_results_url": "",                     # where results are posted
     "speedtest_server_list_url": "https://www.speedtest.net/api/js/servers",
-    "speedtest_ping_candidates": "5",            # nearest servers to ping before picking the fastest
-    "speedtest_ping_timeout": "1",               # seconds
-    "speedtest_binary": "/usr/local/bin/speedtest",   # the Ookla speedtest program
+    "speedtest_servers_to_ping": "5",            # nearest servers to ping before picking the fastest
+    "speedtest_ping_timeout_seconds": "1",               # seconds
+    "speedtest_program_path": "/usr/local/bin/speedtest",   # the Ookla speedtest program
     # portal_backup
     "portal_api_url": "",
-    "portal_dest": "",                           # folder the downloads go to
-    "portal_max_gb": "1",                        # keep the newest copies that fit in this many GB (always at least one)
+    "portal_download_folder": "",                           # folder the downloads go to
+    "portal_keep_max_gb": "1",                        # keep the newest copies that fit in this many GB (always at least one)
     "portal_schedule": "30 5 * * *",             # daily 05:30, and once at start
     # drive_backup (restic)
-    "drive_repo": "",                            # restic repository
-    "drive_extra_sources": "",                   # folders to back up besides the backups table's sources
-    "drive_excludes": "",                        # patterns to skip
+    "drive_restic_repository": "",                            # restic repository
+    "drive_extra_folders": "",                   # folders to back up besides the backups table's sources
+    "drive_exclude_patterns": "",                        # patterns to skip
     "drive_schedule": "0 1 * * 2",               # Tuesday 01:00
-    "drive_catch_up_days": "8",                  # at start, run now if the last snapshot is older than this
-    "drive_keep_weekly": "8",
-    "drive_keep_monthly": "12",
+    "drive_catch_up_after_days": "8",                  # at start, run now if the last snapshot is older than this
+    "drive_keep_weekly_snapshots": "8",
+    "drive_keep_monthly_snapshots": "12",
 }
 
 
@@ -131,6 +131,51 @@ def read_stg(*names) -> dict:
 def split_lines(text: str) -> list:
     """A multi-line setting as a list: one entry per non-empty line."""
     return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+# Setting names used by earlier versions -> current names. An existing database is renamed in place, keeping its values.
+RENAMED = {
+    "url": "screens_upload_url",
+    "formIdent": "screens_form_identifier",
+    "screens_post_delay": "screens_upload_delay_seconds",
+    "music_drop": "music_drop_folder",
+    "music_library": "music_library_folder",
+    "music_extensions": "music_file_types",
+    "music_settle_delay": "music_copy_wait_seconds",
+    "backups_schedule_day": "backups_interval_day",
+    "backups_schedule_week": "backups_interval_week",
+    "backups_schedule_month": "backups_interval_month",
+    "backups_excludes": "backups_exclude_patterns",
+    "speedtest_api_url": "speedtest_results_url",
+    "speedtest_ping_candidates": "speedtest_servers_to_ping",
+    "speedtest_ping_timeout": "speedtest_ping_timeout_seconds",
+    "speedtest_binary": "speedtest_program_path",
+    "portal_dest": "portal_download_folder",
+    "portal_max_gb": "portal_keep_max_gb",
+    "drive_repo": "drive_restic_repository",
+    "drive_extra_sources": "drive_extra_folders",
+    "drive_excludes": "drive_exclude_patterns",
+    "drive_catch_up_days": "drive_catch_up_after_days",
+    "drive_keep_weekly": "drive_keep_weekly_snapshots",
+    "drive_keep_monthly": "drive_keep_monthly_snapshots",
+}
+
+
+def _rename_stg(con) -> list:
+    """Give old setting names their current name, keeping the value. Returns what was renamed."""
+    rows = {name: (param or "") for name, param in con.execute("SELECT name, param FROM stg")}
+    done = []
+    for old, new in RENAMED.items():
+        if old not in rows:
+            continue
+        if new not in rows:
+            con.execute("UPDATE stg SET name = ? WHERE name = ?", (new, old))
+        else:
+            if not rows[new].strip() and rows[old].strip():   # the new row is still blank: bring the old value over
+                con.execute("UPDATE stg SET param = ? WHERE name = ?", (rows[old], new))
+            con.execute("DELETE FROM stg WHERE name = ?", (old,))
+        done.append(f"{old} -> {new}")
+    return done
 
 
 def _seed_stg(con):
@@ -189,7 +234,10 @@ def ensure_home() -> list:
         import sqlite3
         try:
             with sqlite3.connect(db_path()) as con:
-                _seed_stg(con)   # an older database gets the music rows added, blank
+                renamed = _rename_stg(con)   # settings named by an earlier version keep their value under the new name
+                if renamed:
+                    notes.append("Renamed settings: " + ", ".join(renamed))
+                _seed_stg(con)               # and any missing setting is added with its starting value
         except sqlite3.Error as e:
             notes.append(f"Could not check {db_path()}: {e}")
 

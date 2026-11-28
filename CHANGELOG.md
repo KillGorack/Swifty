@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- Clearer setting names in the `stg` table, with a short prefix per service: `screens_upload_url` (was `url`), `screens_form_identifier` (was `formIdent`), `screens_upload_delay_seconds`, `music_drop_folder`, `music_library_folder`, `music_file_types`, `music_copy_wait_seconds`, `backups_interval_day/week/month`, `backups_exclude_patterns`, `speedtest_results_url`, `speedtest_servers_to_ping`, `speedtest_ping_timeout_seconds`, `speedtest_program_path`, `portal_download_folder`, `portal_keep_max_gb`, `drive_restic_repository`, `drive_extra_folders`, `drive_exclude_patterns`, `drive_catch_up_after_days`, `drive_keep_weekly_snapshots`, `drive_keep_monthly_snapshots`.
+- An existing database is renamed in place on the first start of this version, keeping every value (the start is logged as "Renamed settings"). Stop the service before upgrading.
+- Table names are unchanged (`stg`, `paths`, `backups`).
+
 ## 0.2.7
 - `swifty service` prints the systemd unit file for this install and user, so running at boot needs no clone of the repo: `swifty service | sudo tee /etc/systemd/system/swifty.service`. `swifty.service` is removed from the repo.
 

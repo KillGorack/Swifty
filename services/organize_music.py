@@ -17,7 +17,7 @@ from swifty_config import db_path, read_stg
 SERVICE_NAME = "organize_music"
 
 # Music file extensions to monitor
-MUSIC_EXTENSIONS = set()   # file types it sorts: a setting (stg: music_extensions), loaded when the service starts
+MUSIC_EXTENSIONS = set()   # file types it sorts: a setting (stg: music_file_types), loaded when the service starts
 
 
 # -------------------------
@@ -178,8 +178,8 @@ class MusicHandler(FileSystemEventHandler):
 # -------------------------
 def read_music_folders():
     """(source, destination) folders: the music_drop and music_library settings. Blank = not set."""
-    cfg = read_stg("music_drop", "music_library")
-    return cfg["music_drop"], cfg["music_library"]
+    cfg = read_stg("music_drop_folder", "music_library_folder")
+    return cfg["music_drop_folder"], cfg["music_library_folder"]
 
 
 # -------------------------
@@ -193,13 +193,13 @@ def main(queue, shutdown_event):
 
         music_drop, music_library = read_music_folders()
         if not music_drop or not music_library:
-            log(queue, "NOK", "Not configured: set music_drop and music_library in settings.db (table stg), then restart.")
+            log(queue, "NOK", "Not configured: set music_drop_folder and music_library_folder in settings.db (table stg), then restart.")
             while not shutdown_event.is_set():
                 time.sleep(1)
             return
 
-        cfg = read_stg("music_extensions", "music_settle_delay")
-        MUSIC_EXTENSIONS.update(e.lower() if e.startswith(".") else "." + e.lower() for e in cfg["music_extensions"].split())
+        cfg = read_stg("music_file_types", "music_copy_wait_seconds")
+        MUSIC_EXTENSIONS.update(e.lower() if e.startswith(".") else "." + e.lower() for e in cfg["music_file_types"].split())
         organizer = MusicOrganizer(queue, music_library)
         music_drop = Path(music_drop).expanduser()   # source: where you drop files
         music_drop.mkdir(parents=True, exist_ok=True)
@@ -210,7 +210,7 @@ def main(queue, shutdown_event):
         handler = MusicHandler(
             organizer=organizer,
             src_path=str(music_drop),
-            delay=int(cfg["music_settle_delay"]),   # seconds to wait for a file to finish writing
+            delay=int(cfg["music_copy_wait_seconds"]),   # seconds to wait for a file to finish writing
             shutdown_event=shutdown_event
         )
         

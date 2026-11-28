@@ -83,11 +83,11 @@ class ScreenPoster:
                 data = {
                     "key": self.settings["apiKey"],
                     "game": game,
-                    "formidentifier": self.settings["formIdent"]
+                    "formidentifier": self.settings["screens_form_identifier"]
                 }
 
                 url = (
-                    self.settings["url"]
+                    self.settings["screens_upload_url"]
                     + "&apikeyid=1&vc="
                     + self.settings["apiKey"]
                 )
@@ -164,7 +164,7 @@ def main(queue, shutdown_event: Event):
         poster = ScreenPoster(queue)
 
         observers = []
-        post_delay = int(read_stg("screens_post_delay")["screens_post_delay"])
+        post_delay = int(read_stg("screens_upload_delay_seconds")["screens_upload_delay_seconds"])
 
         for game, path in poster.paths.items():
             if not os.path.isdir(path):

@@ -145,13 +145,13 @@ def pull(queue):
 # -------------------------
 def main(queue, shutdown_event: Event):
     global API_URL, DEST, MAX_BYTES, SCHEDULE
-    cfg = read_stg("portal_api_url", "portal_dest", "portal_max_gb", "portal_schedule")
+    cfg = read_stg("portal_api_url", "portal_download_folder", "portal_keep_max_gb", "portal_schedule")
     API_URL = cfg["portal_api_url"]
-    DEST = Path(cfg["portal_dest"]).expanduser() if cfg["portal_dest"] else None
-    MAX_BYTES = int(float(cfg["portal_max_gb"]) * (1 << 30))
+    DEST = Path(cfg["portal_download_folder"]).expanduser() if cfg["portal_download_folder"] else None
+    MAX_BYTES = int(float(cfg["portal_keep_max_gb"]) * (1 << 30))
     SCHEDULE = cfg["portal_schedule"]
     if DEST is None or not API_URL:
-        log(queue, "NOK", "Not configured: set portal_api_url and portal_dest in settings.db (table stg), then restart.")
+        log(queue, "NOK", "Not configured: set portal_api_url and portal_download_folder in settings.db (table stg), then restart.")
         shutdown_event.wait()
         return
 

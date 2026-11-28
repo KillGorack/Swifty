@@ -23,14 +23,14 @@ SPEEDTEST_BINARY = ""            # the Ookla speedtest program
 
 def load_settings():
     global SCHEDULE, API_URL, SPEEDTEST_SERVER_LIST_URL, PING_CANDIDATE_COUNT, PING_TIMEOUT_SECONDS, SPEEDTEST_BINARY
-    cfg = read_stg("speedtest_schedule", "speedtest_api_url", "speedtest_server_list_url",
-                   "speedtest_ping_candidates", "speedtest_ping_timeout", "speedtest_binary")
+    cfg = read_stg("speedtest_schedule", "speedtest_results_url", "speedtest_server_list_url",
+                   "speedtest_servers_to_ping", "speedtest_ping_timeout_seconds", "speedtest_program_path")
     SCHEDULE = cfg["speedtest_schedule"]
-    API_URL = cfg["speedtest_api_url"]
+    API_URL = cfg["speedtest_results_url"]
     SPEEDTEST_SERVER_LIST_URL = cfg["speedtest_server_list_url"]
-    PING_CANDIDATE_COUNT = int(cfg["speedtest_ping_candidates"])
-    PING_TIMEOUT_SECONDS = float(cfg["speedtest_ping_timeout"])
-    SPEEDTEST_BINARY = cfg["speedtest_binary"]
+    PING_CANDIDATE_COUNT = int(cfg["speedtest_servers_to_ping"])
+    PING_TIMEOUT_SECONDS = float(cfg["speedtest_ping_timeout_seconds"])
+    SPEEDTEST_BINARY = cfg["speedtest_program_path"]
 
 
 class SpeedTester:
@@ -362,7 +362,7 @@ class SpeedTester:
                     data.get(
                         "result",
                         {}
-                    ).get("url")
+                    ).get("screens_upload_url")
 
             }
 
@@ -523,7 +523,7 @@ def main(queue, shutdown_event):
     load_settings()
     if not API_URL:
         queue.put({"name": SERVICE_NAME, "status": "NOK",
-                   "message": "Not configured: set speedtest_api_url in settings.db (table stg), then restart."})
+                   "message": "Not configured: set speedtest_results_url in settings.db (table stg), then restart."})
         shutdown_event.wait()
         return
 

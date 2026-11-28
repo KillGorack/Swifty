@@ -129,16 +129,16 @@ def run_backup(queue, shutdown_event):
 # -------------------------
 def main(queue, shutdown_event: Event):
     global REPO, SCHEDULE, CATCH_UP, EXTRA_SOURCES, EXCLUDES, KEEP
-    cfg = read_stg("drive_repo", "drive_extra_sources", "drive_excludes", "drive_schedule",
-                   "drive_catch_up_days", "drive_keep_weekly", "drive_keep_monthly")
-    REPO = cfg["drive_repo"]
+    cfg = read_stg("drive_restic_repository", "drive_extra_folders", "drive_exclude_patterns", "drive_schedule",
+                   "drive_catch_up_after_days", "drive_keep_weekly_snapshots", "drive_keep_monthly_snapshots")
+    REPO = cfg["drive_restic_repository"]
     SCHEDULE = cfg["drive_schedule"]
-    CATCH_UP = timedelta(days=int(cfg["drive_catch_up_days"]))
-    EXTRA_SOURCES = split_lines(cfg["drive_extra_sources"])
-    EXCLUDES = split_lines(cfg["drive_excludes"])
-    KEEP = ["--keep-weekly", cfg["drive_keep_weekly"], "--keep-monthly", cfg["drive_keep_monthly"]]
+    CATCH_UP = timedelta(days=int(cfg["drive_catch_up_after_days"]))
+    EXTRA_SOURCES = split_lines(cfg["drive_extra_folders"])
+    EXCLUDES = split_lines(cfg["drive_exclude_patterns"])
+    KEEP = ["--keep-weekly", cfg["drive_keep_weekly_snapshots"], "--keep-monthly", cfg["drive_keep_monthly_snapshots"]]
     if not REPO:
-        log(queue, "NOK", "Not configured: set drive_repo in settings.db (table stg), then restart.")
+        log(queue, "NOK", "Not configured: set drive_restic_repository in settings.db (table stg), then restart.")
         shutdown_event.wait()
         return
 

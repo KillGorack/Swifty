@@ -4,7 +4,7 @@
 # Copy anything you need out of it; nothing there can be changed.
 
 SWIFTY_HOME="${SWIFTY_HOME:-$HOME/.config/swifty}"
-export RESTIC_REPOSITORY="$(sqlite3 "$SWIFTY_HOME/settings.db" "SELECT param FROM stg WHERE name = 'drive_repo'")"
+export RESTIC_REPOSITORY="$(sqlite3 "$SWIFTY_HOME/settings.db" "SELECT param FROM stg WHERE name = 'drive_restic_repository'")"
 export RESTIC_PASSWORD_FILE="$SWIFTY_HOME/secrets/restic_pass.txt"
 
 mkdir -p ~/Backups

@@ -20,10 +20,10 @@ EXCLUDES = []
 
 
 def load_settings():
-    cfg = read_stg("backups_schedule_day", "backups_schedule_week", "backups_schedule_month", "backups_excludes")
-    INTERVAL_ALIASES.update(day=cfg["backups_schedule_day"], week=cfg["backups_schedule_week"],
-                            month=cfg["backups_schedule_month"])
-    EXCLUDES[:] = split_lines(cfg["backups_excludes"])   # matched from the right, like Path.match
+    cfg = read_stg("backups_interval_day", "backups_interval_week", "backups_interval_month", "backups_exclude_patterns")
+    INTERVAL_ALIASES.update(day=cfg["backups_interval_day"], week=cfg["backups_interval_week"],
+                            month=cfg["backups_interval_month"])
+    EXCLUDES[:] = split_lines(cfg["backups_exclude_patterns"])   # matched from the right, like Path.match
 
 
 # -------------------------
