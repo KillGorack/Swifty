@@ -4,29 +4,43 @@ A small supervisor that runs background services as separate processes, restarts
 
 Services: `backups` (zip backups on a schedule), `screens` (screenshot uploads), `organize_music`, `speed_test`, `portal_backup` (daily portal DB download), `drive_backup` (restic to the router drive).
 
-## Install (pipx)
-Swifty is installed with pipx from the GitHub repo, into its own private environment. Nothing else on the system is touched, and the data (`~/.config/swifty`) is never removed.
+## Quick start
+Swifty installs with pipx, in its own private environment. pipx itself is a one-time setup per machine: `sudo dnf install pipx`, then `pipx ensurepath`.
 
-**1. Once per machine**
 ```
-sudo dnf install pipx
-pipx ensurepath                      # puts ~/.local/bin on the PATH; open a new terminal after
-```
+1. pipx install git+https://github.com/KillGorack/Swifty
 
-**2. Install** (everything is included; there is nothing to choose)
-```
-pipx install git+https://github.com/KillGorack/Swifty
-pipx list | grep swifty              # shows the version
-```
-All six services are installed. None of them run until you turn them on (step 3). System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary at `/usr/local/bin/speedtest` (speed_test).
+2. swifty init
 
-**3. Create the data folder, then edit it**
+3. Copy key.txt into ~/.config/swifty/secrets/, then:
+   chmod 600 ~/.config/swifty/secrets/key.txt
+
+4. Fill in settings.db by hand:
+   ~/.config/swifty/settings.db
+
+5. Set the services this machine runs to true in:
+   ~/.config/swifty/config.json
+
+6. Test: run "swifty", open http://localhost:8765, then press Ctrl+C.
+
+7. Run in the background and at boot:
+   swifty service | sudo tee /etc/systemd/system/swifty.service > /dev/null
+   sudo systemctl daemon-reload && sudo systemctl enable --now swifty
+
+8. Later, to update:
+   pipx upgrade swifty
+   sudo systemctl restart swifty
 ```
-swifty init                          # creates ~/.config/swifty/ and exits; starts nothing
-```
-It creates `config.json` (every service off), an empty `settings.db` and `secrets/`. Then edit, with Swifty stopped:
-- `config.json` (Swifty itself): set the services this machine runs to `true`. Also `dashboard` (host and port) and `log_level` (`problems` or `all`); the defaults are fine.
-- `settings.db` (any SQLite editor): the `backups` table (one row per backup job: name, sourcepath, archivepath, interval, archivecount), the `paths` table (screenshot folders), and the `stg` table, which holds every other service setting. The `stg` rows are already there with their starting values. Edit the `param` column; restart the service to apply (Restart in the dashboard).
+Notes:
+- `swifty` runs Swifty itself, so a console running it stays busy until Ctrl+C. `swifty init` only creates the files and exits.
+- `swifty init` creates `config.json` (every service off), `settings.db` with every setting at its starting value, and an empty `secrets/`. It is safe to run again: it adds anything missing and never changes a value.
+- Close any console running `swifty` before step 7: two copies fight over port 8765. Check the service with `systemctl status swifty --no-pager`; logs are in `~/.config/swifty/logs/swiftsync.log`.
+- The service file starts the pipx venv's `python -m swifty` instead of the `swifty` script, because SELinux (Fedora) blocks a system service from running programs in the home folder.
+- System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary (speed_test; its path is a setting). Leave a service off on a machine that lacks its tool.
+- After changing a setting in `settings.db` while Swifty is running, press Restart on that service's tile in the dashboard.
+
+## Settings
+Swifty's own settings are in `config.json`: which services run, `dashboard` (host and port) and `log_level` (`problems` or `all`); the defaults are fine. Every service's settings are in `settings.db` (open it with any SQLite editor): the `backups` table (one row per backup job: name, sourcepath, archivepath, interval, archivecount), the `paths` table (screenshot folders), and the `stg` table, which holds every other service setting. The `stg` rows already exist with their starting values: edit the `param` column.
 
 | Service | `stg` names (a blank value = "Not configured", the service waits) |
 |---|---|
@@ -38,29 +52,17 @@ It creates `config.json` (every service off), an empty `settings.db` and `secret
 | drive_backup | `drive_restic_repository` (**set this**), `drive_extra_folders`, `drive_exclude_patterns`; `drive_schedule`, `drive_catch_up_after_days`, `drive_keep_weekly_snapshots`, `drive_keep_monthly_snapshots` |
 
 Lists (`drive_extra_folders`, `drive_exclude_patterns`, `backups_exclude_patterns`) take one entry per line. Schedules are cron expressions: minute hour day-of-month month day-of-week.
-- `secrets/`: `key.txt` for screens (mode 600), `portal_key.txt` and `restic_pass.txt` only if those services run here.
 
-**4. Start**
-```
-swifty                               # foreground; dashboard at http://localhost:8765; Ctrl+C stops it
-```
-Or run it at boot, next step. A service whose packages are not installed shows as "not available".
+Secrets are files in `secrets/` (mode 600): `key.txt` for screens and speed_test, `portal_key.txt` for portal_backup, `restic_pass.txt` for drive_backup.
 
-**5. Run in the background and at boot (no login needed)**
-```
-swifty service | sudo tee /etc/systemd/system/swifty.service > /dev/null
-sudo systemctl daemon-reload && sudo systemctl enable --now swifty
-```
-`swifty service` prints the service file for your user and this install; nothing needs cloning. Close any console running `swifty` first: two copies fight over port 8765. Check with `systemctl status swifty`; logs are in `~/.config/swifty/logs/swiftsync.log`. (The file starts the pipx venv's `python -m swifty` instead of the `swifty` script, because SELinux on Fedora blocks a system service from running programs in the home folder.)
-
-### Update
+## Update
 On the dev machine: change the code, bump `VERSION` in `version.py`, commit and push. On each machine:
 ```
 pipx upgrade swifty && sudo systemctl restart swifty
 ```
 pipx skips the reinstall when the version number did not change, so always bump it. Test an unpushed change with `pipx install --force /home/dave/dev/python/Swifty`.
 
-### Remove
+## Remove
 ```
 sudo systemctl disable --now swifty && sudo rm /etc/systemd/system/swifty.service && sudo systemctl daemon-reload
 pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand if you want it gone
