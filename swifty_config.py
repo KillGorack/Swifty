@@ -154,3 +154,21 @@ def service_settings(name: str) -> dict:
     merged = dict(SERVICE_DEFAULTS.get(name, {}))
     merged.update(load_config()["settings"].get(name, {}))
     return merged
+
+
+# -------------------------
+# Optional packages (pip extras): a service whose packages are missing is shown as unavailable
+# -------------------------
+REQUIRES = {
+    "backups": ["croniter"],
+    "screens": ["watchdog", "requests"],
+    "organize_music": ["watchdog", "tinytag"],
+    "speed_test": ["croniter", "requests"],
+    "portal_backup": ["croniter", "requests"],
+    "drive_backup": ["croniter"],
+}
+
+
+def missing_packages(name: str) -> list:
+    import importlib.util
+    return [m for m in REQUIRES.get(name, []) if importlib.util.find_spec(m) is None]

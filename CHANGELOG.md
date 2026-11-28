@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- A service whose Python packages are not installed (see the `screens` / `music` extras) shows as "not available" in the dashboard with no Enable button, and is not started.
+
 ## 0.2.1
 - systemd unit starts `python -m swifty` from the pipx venv; the `swifty` script in `~/.local/bin` cannot be executed by systemd under SELinux.
 - No machine paths in the code: `portal_backup.dest` and `drive_backup.repo/extra_sources/excludes` must be set in `config.json`; until then the service reports "Not configured" and idles.

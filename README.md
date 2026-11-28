@@ -60,7 +60,7 @@ pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand
 None of it is in the repo. On first run, files from an old in-place install (current directory, the code folder, `/opt/swifty`) are copied in, never moved. A fresh machine starts with every service off: enable what it has in the dashboard or in `config.json`.
 
 ## Services on or off
-Dashboard: Enable / Disable on each tile (saved in `config.json`, applied at once). A service that needs a package or tool this machine lacks can simply stay off. Extra packages: `screens` and `music` extras above. `speed_test` needs the Ookla `speedtest` binary at `/usr/local/bin/speedtest`; `drive_backup` needs `restic`.
+Dashboard: Enable / Disable on each tile (saved in `config.json`, applied at once). A service whose Python packages are not installed shows as "not available" and cannot be enabled; install the matching extra (re-run the pipx install with `--force`). A missing system tool (`restic`, `speedtest`) is not detected: leave that service off. Extra packages: `screens` and `music` extras above. `speed_test` needs the Ookla `speedtest` binary at `/usr/local/bin/speedtest`; `drive_backup` needs `restic`.
 
 ## Adding a service
 1. Add `services/<name>.py` with `main(queue, stop_event)`.

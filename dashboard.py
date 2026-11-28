@@ -198,7 +198,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 // hasn't been followed by an OK yet.
 function alertsFor(s, now) {
   const out = [];
-  if (!s.enabled) return out;
+  if (!s.enabled || (s.missing && s.missing.length)) return out;
   if (!s.running && s.desired === "running")
     out.push({name: s.name, text: `is down, restarting (${plural(s.restarts, "restart")})`, time: now});
   if (s.last_error_at && !(s.last_ok_at > s.last_error_at))
@@ -207,6 +207,12 @@ function alertsFor(s, now) {
 }
 
 function tile(s, now) {
+  if (s.missing && s.missing.length) {
+    return `<div class="tile disabled">
+      <h3><span class="dot none"></span>${esc(s.name)}</h3>
+      <div class="meta">not available: package${s.missing.length > 1 ? "s" : ""} not installed (${esc(s.missing.join(", "))})</div>
+    </div>`;
+  }
   if (!s.enabled) {
     const b = busy[s.name];
     return `<div class="tile disabled">
