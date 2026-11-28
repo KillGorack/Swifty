@@ -8,13 +8,7 @@ dynamic = ["version"]                      # from version.py, the single source
 description = "Small service supervisor with a web dashboard: backups, screenshots, music, speed tests"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["flask>=3.0", "requests>=2.32", "croniter>=6.0"]
-
-[project.optional-dependencies]
-# Only needed on machines that run these services (pipx install "swifty[music]")
-screens = ["watchdog>=6.0"]
-music = ["watchdog>=6.0", "tinytag>=2.2"]
-all = ["watchdog>=6.0", "tinytag>=2.2"]
+dependencies = ["flask>=3.0", "requests>=2.32", "croniter>=6.0", "watchdog>=6.0", "tinytag>=2.2"]
 
 [project.scripts]
 swifty = "swifty:main"

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4
+- One install, no extras: every library is installed with Swifty (`pipx install git+https://github.com/KillGorack/Swifty`). Which services run is decided only by Enable / Disable in the dashboard (or `config.json`). The "not available" tile for missing packages is gone, as it can no longer happen.
+
 ## 0.2.3
 - `swifty init` creates the data folder, an empty `settings.db` (tables `backups`, `paths`, `stg`) and a `config.json` with every service off, then exits. The first normal start does the same.
 

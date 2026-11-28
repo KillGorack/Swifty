@@ -13,14 +13,12 @@ sudo dnf install pipx
 pipx ensurepath                      # puts ~/.local/bin on the PATH; open a new terminal after
 ```
 
-**2. Install.** Pick the line that matches what this machine runs:
+**2. Install** (everything is included; there is nothing to choose)
 ```
-pipx install git+https://github.com/KillGorack/Swifty                        # core only
-pipx install "swifty[music] @ git+https://github.com/KillGorack/Swifty"      # + organize_music
-pipx install "swifty[screens] @ git+https://github.com/KillGorack/Swifty"    # + screens
-pipx install "swifty[all] @ git+https://github.com/KillGorack/Swifty"        # everything
+pipx install git+https://github.com/KillGorack/Swifty
+pipx list | grep swifty              # shows the version
 ```
-The core always includes flask, requests and croniter. `screens` adds watchdog, `music` adds watchdog and tinytag. To add one later, re-run the install line with `--force`. System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary at `/usr/local/bin/speedtest` (speed_test).
+All six services are installed. None of them run until you turn them on (step 3). System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary at `/usr/local/bin/speedtest` (speed_test).
 
 **3. Create the data folder, then edit it**
 ```
@@ -50,7 +48,7 @@ On the dev machine: change the code, bump `VERSION` in `version.py`, commit and 
 ```
 pipx upgrade swifty && sudo systemctl restart swifty
 ```
-pipx skips the reinstall when the version number did not change, so always bump it. The extras you installed with are kept. Test an unpushed change with `pipx install --force /home/dave/dev/python/Swifty`.
+pipx skips the reinstall when the version number did not change, so always bump it. Test an unpushed change with `pipx install --force /home/dave/dev/python/Swifty`.
 
 ### Remove
 ```
@@ -69,7 +67,7 @@ pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand
 None of it is in the repo. On first run, files from an old in-place install (current directory, the code folder, `/opt/swifty`) are copied in, never moved. A fresh machine starts with every service off: enable what it has in the dashboard or in `config.json`.
 
 ## Services on or off
-Dashboard: Enable / Disable on each tile (saved in `config.json`, applied at once). A service whose Python packages are not installed shows as "not available" and cannot be enabled; install the matching extra (re-run the pipx install with `--force`). A missing system tool (`restic`, `speedtest`) is not detected: leave that service off. Extra packages: `screens` and `music` extras above. `speed_test` needs the Ookla `speedtest` binary at `/usr/local/bin/speedtest`; `drive_backup` needs `restic`.
+Dashboard: Enable / Disable on each tile (saved in `config.json`, applied at once). All six services are installed on every machine; only the enabled ones run. System tools are not detected: `speed_test` needs the Ookla `speedtest` binary at `/usr/local/bin/speedtest`, and `drive_backup` needs `restic`. Leave a service off on a machine that lacks its tool.
 
 ## Adding a service
 1. Add `services/<name>.py` with `main(queue, stop_event)`.

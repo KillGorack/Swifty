@@ -154,8 +154,6 @@ class ServiceManager:
         """Turn a service on or off for this machine (saved in config.json) and apply it now."""
         if name not in SERVICES:
             return False
-        if enabled and swifty_config.missing_packages(name):
-            return False
         swifty_config.set_enabled(name, enabled)
         if enabled:
             return self.start_service(name)
@@ -192,7 +190,6 @@ class ServiceManager:
                 services.append({
                     "name": name,
                     "enabled": swifty_config.is_enabled(name),
-                    "missing": swifty_config.missing_packages(name),
                     "running": alive,
                     "desired": s["desired"],
                     "pid": proc.pid if alive else None,
@@ -268,10 +265,7 @@ def main():
         logging.info(note)
 
     for service in SERVICES:
-        missing = swifty_config.missing_packages(service)
-        if missing:
-            logging.warning(f"Service unavailable, packages not installed ({', '.join(missing)}): {service}")
-        elif swifty_config.is_enabled(service):
+        if swifty_config.is_enabled(service):
             manager.start_service(service)
         else:
             logging.info(f"Service disabled on this machine, not started: {service}")
