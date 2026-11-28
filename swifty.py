@@ -250,7 +250,30 @@ class ServiceManager:
             self.start_service(name)
 
 
+SERVICE_UNIT = """[Unit]
+Description=Swifty service supervisor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={user}
+Environment=SWIFTY_HOME={home}
+# Starts this python (the pipx venv's) and loads swifty as a module. Running the swifty script directly
+# is blocked by SELinux on Fedora (a system service may not execute files in the home folder).
+ExecStart={python} -m swifty
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
 def main():
+    if "service" in sys.argv[1:]:         # `swifty service`: print the systemd unit file for this install and user
+        import getpass
+        print(SERVICE_UNIT.format(user=getpass.getuser(), home=swifty_config.home(), python=sys.executable), end="")
+        return
     notes = swifty_config.ensure_home()   # first run: create the data folder, migrate old files
     if "init" in sys.argv[1:]:            # `swifty init`: create the data folder and stop
         print(f"Data folder ready: {swifty_config.home()}")

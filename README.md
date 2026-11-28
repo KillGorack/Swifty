@@ -46,13 +46,12 @@ swifty                               # foreground; dashboard at http://localhost
 ```
 Or run it at boot, next step. A service whose packages are not installed shows as "not available".
 
-**5. Run at boot (no login needed).** The unit file is in the repo, not in the pipx install:
+**5. Run in the background and at boot (no login needed)**
 ```
-git clone https://github.com/KillGorack/Swifty /tmp/swifty-src
-sudo cp /tmp/swifty-src/swifty.service /etc/systemd/system/     # edit User= and the paths if the account is not "dave"
+swifty service | sudo tee /etc/systemd/system/swifty.service > /dev/null
 sudo systemctl daemon-reload && sudo systemctl enable --now swifty
 ```
-The unit starts the pipx venv's `python -m swifty` rather than the `swifty` script: SELinux (Fedora) blocks a system service from executing files in the home folder (`status=203/EXEC`, "Permission denied"). Logs: `~/.config/swifty/logs/swiftsync.log`. Stop the foreground `swifty` first; two copies fight over port 8765 and run every job twice.
+`swifty service` prints the service file for your user and this install; nothing needs cloning. Close any console running `swifty` first: two copies fight over port 8765. Check with `systemctl status swifty`; logs are in `~/.config/swifty/logs/swiftsync.log`. (The file starts the pipx venv's `python -m swifty` instead of the `swifty` script, because SELinux on Fedora blocks a system service from running programs in the home folder.)
 
 ### Update
 On the dev machine: change the code, bump `VERSION` in `version.py`, commit and push. On each machine:
@@ -63,7 +62,7 @@ pipx skips the reinstall when the version number did not change, so always bump 
 
 ### Remove
 ```
-sudo systemctl disable --now swifty && sudo rm /etc/systemd/system/swifty.service
+sudo systemctl disable --now swifty && sudo rm /etc/systemd/system/swifty.service && sudo systemctl daemon-reload
 pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand if you want it gone
 ```
 

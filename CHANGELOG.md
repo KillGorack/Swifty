@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.7
+- `swifty service` prints the systemd unit file for this install and user, so running at boot needs no clone of the repo: `swifty service | sudo tee /etc/systemd/system/swifty.service`. `swifty.service` is removed from the repo.
+
 ## 0.2.6
 - One rule: Swifty's own (core) settings are in `config.json` (service on/off, `dashboard.host`, `dashboard.port`, `log_level`); every service's settings are in `settings.db`.
 - Every setting that was fixed in a service's code is now a row in the `stg` table: paths and addresses (blank until set), schedules, retention, delays, file types, exclude lists, and the speedtest program location. A new database starts with all rows at their old values; an older database gets the missing rows added, never changing a value. A service whose required settings are blank reports "Not configured" and waits.
