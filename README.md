@@ -5,20 +5,48 @@ A small supervisor that runs background services as separate processes, restarts
 Services: `backups` (zip backups on a schedule), `screens` (screenshot uploads), `organize_music`, `speed_test`, `portal_backup` (daily portal DB download), `drive_backup` (restic to the router drive).
 
 ## Install (pipx)
+Swifty is installed with pipx from the GitHub repo, into its own private environment. Nothing else on the system is touched, and the data (`~/.config/swifty`) is never removed.
+
+**1. Once per machine**
 ```
 sudo dnf install pipx
-pipx install git+https://github.com/<you>/Swifty        # or: pipx install /path/to/Swifty
-pipx install "git+https://github.com/<you>/Swifty#egg=swifty[music]"   # extras: screens, music, all
-swifty                                                  # runs in the foreground
+pipx ensurepath                      # puts ~/.local/bin on the PATH; open a new terminal after
 ```
-Update: bump `version.py`, push, then on each machine `pipx upgrade swifty && sudo systemctl restart swifty`
-(pipx skips the reinstall if the version number did not change).
 
-## Run at boot (no login needed)
+**2. Install.** Pick the line that matches what this machine runs:
 ```
-sudo cp swifty.service /etc/systemd/system/      # check User= and the paths first
+pipx install git+https://github.com/KillGorack/Swifty                        # core only
+pipx install "swifty[music] @ git+https://github.com/KillGorack/Swifty"      # + organize_music
+pipx install "swifty[screens] @ git+https://github.com/KillGorack/Swifty"    # + screens
+pipx install "swifty[all] @ git+https://github.com/KillGorack/Swifty"        # everything
+```
+The core always includes flask, requests and croniter. `screens` adds watchdog, `music` adds watchdog and tinytag. To add one later, re-run the install line with `--force`. System tools come from the package manager, not pipx: `restic` (drive_backup) and the Ookla `speedtest` binary at `/usr/local/bin/speedtest` (speed_test).
+
+**3. First run**
+```
+swifty                               # foreground; dashboard at http://localhost:8765; Ctrl+C stops it
+```
+This creates `~/.config/swifty/`. A fresh machine starts with every service **off**: open the dashboard and press Enable on the ones it should run (or edit `config.json`, see `config.example.json`). Then copy or recreate `settings.db` for this machine (backup jobs and screenshot folders live there).
+
+**4. Run at boot (no login needed).** The unit file is in the repo, not in the pipx install:
+```
+git clone https://github.com/KillGorack/Swifty /tmp/swifty-src
+sudo cp /tmp/swifty-src/swifty.service /etc/systemd/system/     # edit User= and the paths if the account is not "dave"
 sudo systemctl daemon-reload && sudo systemctl enable --now swifty
-sudo systemctl restart swifty                    # logs: ~/.config/swifty/logs/swiftsync.log
+```
+Logs: `~/.config/swifty/logs/swiftsync.log`. Stop the foreground `swifty` first; two copies fight over port 8765 and run every job twice.
+
+### Update
+On the dev machine: change the code, bump `VERSION` in `version.py`, commit and push. On each machine:
+```
+pipx upgrade swifty && sudo systemctl restart swifty
+```
+pipx skips the reinstall when the version number did not change, so always bump it. The extras you installed with are kept. Test an unpushed change with `pipx install --force /home/dave/dev/python/Swifty`.
+
+### Remove
+```
+sudo systemctl disable --now swifty && sudo rm /etc/systemd/system/swifty.service
+pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand if you want it gone
 ```
 
 ## Data: `~/.config/swifty/` (`SWIFTY_HOME` overrides)
