@@ -11,11 +11,7 @@ import sys
 import swifty_config
 from swifty_config import SERVICES   # every known service; config.json says which run on this machine
 
-MIN_LOG_LEVEL = "NOK"
-
-# Dashboard: 127.0.0.1 = this machine only, 0.0.0.0 = reachable from the LAN
-DASH_HOST = "0.0.0.0"
-DASH_PORT = 8765
+# Core settings (dashboard address and port, log level) come from config.json; see swifty_config.CORE_DEFAULTS.
 
 ACTIVITY_SIZE = 50    # recent messages kept in memory per service (OK + NOK), shown under "Recent"
 PROBLEM_STATUSES = {"NOK", "CRASH"}   # START / STOP / OK never raise an alert
@@ -30,6 +26,7 @@ class ServiceManager:
             datefmt='%Y-%m-%d %H:%M:%S'
         )
 
+        self.log_all = swifty_config.load_config()["log_level"] == "all"
         self.queue = Queue()
         self.shutdown_event = Event()
         self.lock = threading.RLock()
@@ -232,7 +229,7 @@ class ServiceManager:
 
                 self._record(name, status, message)
 
-                if MIN_LOG_LEVEL == "NOK" and status == "OK":
+                if not self.log_all and status == "OK":
                     continue
 
                 logging.info(f"[{name}][{status}] {message}")
@@ -271,9 +268,11 @@ def main():
             logging.info(f"Service disabled on this machine, not started: {service}")
 
     from dashboard import start_dashboard
-    start_dashboard(manager, DASH_HOST, DASH_PORT, swifty_config.log_path())
+    dash = swifty_config.load_config()["dashboard"]
+    start_dashboard(manager, dash["host"], dash["port"], swifty_config.log_path())
 
     logging.info("Swiftsync core started.")
+    print(f"Swifty is running. Open http://localhost:{dash["port"]} in a browser. Press Ctrl+C to stop.", flush=True)
     manager.supervise()
 
 

@@ -7,21 +7,23 @@ from pathlib import Path
 import os
 from multiprocessing import Event
 
-from swifty_config import db_path
+from swifty_config import db_path, read_stg, split_lines
 from services.cron import CronJob, run_pending
 
 EPOCH_1980 = 315532800  # 1980-01-01 UTC
 SERVICE_NAME = "backups"
 
-# The backups.interval column takes a cron expression or one of these names
-INTERVAL_ALIASES = {
-    "day":   "0 1 * * *",   # daily 01:00
-    "week":  "0 2 * * 1",   # Monday 02:00
-    "month": "0 3 1 * *",   # 1st of the month 03:00
-}
+# The backups.interval column takes a cron expression or one of the names day / week / month.
+# What the names mean, and the folders left out of every zip, are settings (stg table); loaded when the service starts.
+INTERVAL_ALIASES = {}
+EXCLUDES = []
 
-# Folders left out of every zip (matched from the right, like Path.match): editor caches, rebuilt on open
-EXCLUDES = ["Unity/*/Library", "Unity/*/Temp", "Unity/*/Logs", "Unity/*/obj", ".godot"]
+
+def load_settings():
+    cfg = read_stg("backups_schedule_day", "backups_schedule_week", "backups_schedule_month", "backups_excludes")
+    INTERVAL_ALIASES.update(day=cfg["backups_schedule_day"], week=cfg["backups_schedule_week"],
+                            month=cfg["backups_schedule_month"])
+    EXCLUDES[:] = split_lines(cfg["backups_excludes"])   # matched from the right, like Path.match
 
 
 # -------------------------
@@ -130,6 +132,7 @@ def backup_directory(sourcepath, archivepath, name, narchives, queue):
 # Scheduling
 # -------------------------
 def schedule_backups(queue):
+    load_settings()
     with sqlite3.connect(db_path()) as conn:
         c = conn.cursor()
         c.execute("""

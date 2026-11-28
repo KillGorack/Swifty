@@ -1,8 +1,8 @@
 # services/organize_music.py
 
 import os
-import sqlite3
 import shutil
+import sqlite3
 import time
 import traceback
 from pathlib import Path
@@ -12,12 +12,12 @@ from watchdog.events import FileSystemEventHandler
 from multiprocessing import Event
 from tinytag import TinyTag
 
-from swifty_config import db_path
+from swifty_config import db_path, read_stg
 
 SERVICE_NAME = "organize_music"
 
 # Music file extensions to monitor
-MUSIC_EXTENSIONS = {".mp3", ".flac", ".m4a", ".wav", ".opus", ".ogg"}
+MUSIC_EXTENSIONS = set()   # file types it sorts: a setting (stg: music_extensions), loaded when the service starts
 
 
 # -------------------------
@@ -52,29 +52,9 @@ def sanitize_filename(text):
 # Core service logic
 # -------------------------
 class MusicOrganizer:
-    def __init__(self, queue):
+    def __init__(self, queue, library):
         self.queue = queue
-        self.settings = {}
-        self.con = self._db()
-        self._load_settings()
-
-    def _db(self):
-        try:
-            return sqlite3.connect(db_path(), check_same_thread=False)
-        except Exception as e:
-            log(self.queue, "NOK", f"Database error: {e}")
-            raise
-
-    def _load_settings(self):
-        """Load music library settings from database."""
-        cursor = self.con.cursor()
-        try:
-            cursor.execute("SELECT name, param FROM stg WHERE name LIKE 'music_%'")
-            for name, value in cursor.fetchall():
-                self.settings[name] = value
-        except sqlite3.OperationalError:
-            # Table might not have music settings, that's ok
-            pass
+        self.library = Path(library).expanduser()   # destination: the organized library
 
     def organize_file(self, filepath, src_path):
         """
@@ -100,8 +80,7 @@ class MusicOrganizer:
             album = sanitize_filename(tag.album or "Unknown Album")
             title = sanitize_filename(tag.title or filepath.stem)
 
-            # Get library path from settings or use default
-            library_path = Path(self.settings.get("music_library", os.path.expanduser("~/Music/Library")))
+            library_path = self.library
             library_path.mkdir(parents=True, exist_ok=True)
 
             # Build destination path
@@ -195,6 +174,15 @@ class MusicHandler(FileSystemEventHandler):
 
 
 # -------------------------
+# Settings
+# -------------------------
+def read_music_folders():
+    """(source, destination) folders: the music_drop and music_library settings. Blank = not set."""
+    cfg = read_stg("music_drop", "music_library")
+    return cfg["music_drop"], cfg["music_library"]
+
+
+# -------------------------
 # Service entrypoint
 # -------------------------
 def main(queue, shutdown_event):
@@ -203,18 +191,17 @@ def main(queue, shutdown_event):
     try:
         log(queue, "OK", "Music Organizer service starting.")
 
-        organizer = MusicOrganizer(queue)
+        music_drop, music_library = read_music_folders()
+        if not music_drop or not music_library:
+            log(queue, "NOK", "Not configured: set music_drop and music_library in settings.db (table stg), then restart.")
+            while not shutdown_event.is_set():
+                time.sleep(1)
+            return
 
-        # Get music drop directory from settings or use default
-        cursor = organizer.con.cursor()
-        try:
-            cursor.execute("SELECT param FROM stg WHERE name = 'music_drop'")
-            result = cursor.fetchone()
-            music_drop = result[0] if result else os.path.expanduser("~/Music/_drop")
-        except sqlite3.OperationalError:
-            music_drop = os.path.expanduser("~/Music/_drop")
-
-        music_drop = Path(music_drop)
+        cfg = read_stg("music_extensions", "music_settle_delay")
+        MUSIC_EXTENSIONS.update(e.lower() if e.startswith(".") else "." + e.lower() for e in cfg["music_extensions"].split())
+        organizer = MusicOrganizer(queue, music_library)
+        music_drop = Path(music_drop).expanduser()   # source: where you drop files
         music_drop.mkdir(parents=True, exist_ok=True)
         music_drop_error = music_drop / "_error"
         music_drop_error.mkdir(parents=True, exist_ok=True)
@@ -223,7 +210,7 @@ def main(queue, shutdown_event):
         handler = MusicHandler(
             organizer=organizer,
             src_path=str(music_drop),
-            delay=2,  # Wait 2 seconds for file to finish writing
+            delay=int(cfg["music_settle_delay"]),   # seconds to wait for a file to finish writing
             shutdown_event=shutdown_event
         )
         

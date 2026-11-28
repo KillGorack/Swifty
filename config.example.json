@@ -1,4 +1,6 @@
 {
+  "dashboard": { "host": "0.0.0.0", "port": 8765 },
+  "log_level": "problems",
   "services": {
     "backups": true,
     "screens": false,
@@ -6,13 +8,5 @@
     "speed_test": true,
     "portal_backup": false,
     "drive_backup": false
-  },
-  "settings": {
-    "portal_backup": { "dest": "/mnt/ssd450/archives/PXDB" },
-    "drive_backup": {
-      "repo": "/mnt/routerdrive/restic",
-      "extra_sources": ["/mnt/ssd450/archives/PXDB"],
-      "excludes": ["/mnt/ssd450/Game Projects/**/.godot"]
-    }
   }
 }

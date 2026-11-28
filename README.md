@@ -25,8 +25,19 @@ All six services are installed. None of them run until you turn them on (step 3)
 swifty init                          # creates ~/.config/swifty/ and exits; starts nothing
 ```
 It creates `config.json` (every service off), an empty `settings.db` and `secrets/`. Then edit, with Swifty stopped:
-- `config.json`: set the services this machine runs to `true`; set `settings` paths for `portal_backup` / `drive_backup` if used (see `config.example.json`).
-- `settings.db` (any SQLite editor): rows in `backups` (name, sourcepath, archivepath, interval, archivecount), `paths` (screenshot folders), and `stg` (`url` and `formIdent` for screens; optional `music_library`, `music_drop`).
+- `config.json` (Swifty itself): set the services this machine runs to `true`. Also `dashboard` (host and port) and `log_level` (`problems` or `all`); the defaults are fine.
+- `settings.db` (any SQLite editor): the `backups` table (one row per backup job: name, sourcepath, archivepath, interval, archivecount), the `paths` table (screenshot folders), and the `stg` table, which holds every other service setting. The `stg` rows are already there with their starting values. Edit the `param` column; restart the service to apply (Restart in the dashboard).
+
+| Service | `stg` names (a blank value = "Not configured", the service waits) |
+|---|---|
+| screens | `url`, `formIdent` (**set these**); `screens_post_delay` |
+| organize_music | `music_drop` (source), `music_library` (destination) (**set these**); `music_extensions`, `music_settle_delay` |
+| backups | `backups_schedule_day` / `_week` / `_month` (what the interval names mean), `backups_excludes` |
+| speed_test | `speedtest_api_url` (**set this**); `speedtest_schedule`, `speedtest_binary`, `speedtest_server_list_url`, `speedtest_ping_candidates`, `speedtest_ping_timeout` |
+| portal_backup | `portal_api_url`, `portal_dest` (**set these**); `portal_max_gb`, `portal_schedule` |
+| drive_backup | `drive_repo` (**set this**), `drive_extra_sources`, `drive_excludes`; `drive_schedule`, `drive_catch_up_days`, `drive_keep_weekly`, `drive_keep_monthly` |
+
+Lists (`drive_extra_sources`, `drive_excludes`, `backups_excludes`) take one entry per line. Schedules are cron expressions: minute hour day-of-month month day-of-week.
 - `secrets/`: `key.txt` for screens (mode 600), `portal_key.txt` and `restic_pass.txt` only if those services run here.
 
 **4. Start**
@@ -59,8 +70,8 @@ pipx uninstall swifty                # ~/.config/swifty stays; delete it by hand
 ## Data: `~/.config/swifty/` (`SWIFTY_HOME` overrides)
 | Path | What |
 |---|---|
-| `config.json` | which services run on this machine, per-machine paths (see `config.example.json`) |
-| `settings.db` | backup jobs, screens and music settings (SQLite) |
+| `config.json` | Swifty's own settings: which services run, dashboard host and port, log level (see `config.example.json`) |
+| `settings.db` | each service's settings: backup jobs, screenshot folders, and the `stg` rows (SQLite) |
 | `secrets/` | `key.txt`, `portal_key.txt`, `restic_pass.txt` (mode 600). Keep a copy of the restic password off this PC |
 | `logs/` | `swiftsync.log` |
 

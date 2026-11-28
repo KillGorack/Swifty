@@ -6,24 +6,31 @@ import requests
 
 from datetime import datetime
 
-from swifty_config import secret_path
+from swifty_config import read_stg, secret_path
 from services.cron import CronJob, run_pending
 
 
 SERVICE_NAME = "speed_test"
 
-# Cron expression: minute hour day-of-month month day-of-week
-SCHEDULE = "0 * * * *"   # top of every hour
-
-API_URL = "https://www.killgorack.com/PX4/api.php"
-
-SPEEDTEST_SERVER_LIST_URL = "https://www.speedtest.net/api/js/servers"
-
-# How many of the nearest servers (by distance, as returned by the API)
-# to ping-test each run before picking the lowest-latency one.
-PING_CANDIDATE_COUNT = 5
-
+# All of these are settings (stg table of settings.db), loaded when the service starts: see load_settings().
+SCHEDULE = ""                    # cron expression: minute hour day-of-month month day-of-week
+API_URL = ""                     # where results are posted
+SPEEDTEST_SERVER_LIST_URL = ""
+PING_CANDIDATE_COUNT = 5         # nearest servers to ping-test each run before picking the lowest latency
 PING_TIMEOUT_SECONDS = 1
+SPEEDTEST_BINARY = ""            # the Ookla speedtest program
+
+
+def load_settings():
+    global SCHEDULE, API_URL, SPEEDTEST_SERVER_LIST_URL, PING_CANDIDATE_COUNT, PING_TIMEOUT_SECONDS, SPEEDTEST_BINARY
+    cfg = read_stg("speedtest_schedule", "speedtest_api_url", "speedtest_server_list_url",
+                   "speedtest_ping_candidates", "speedtest_ping_timeout", "speedtest_binary")
+    SCHEDULE = cfg["speedtest_schedule"]
+    API_URL = cfg["speedtest_api_url"]
+    SPEEDTEST_SERVER_LIST_URL = cfg["speedtest_server_list_url"]
+    PING_CANDIDATE_COUNT = int(cfg["speedtest_ping_candidates"])
+    PING_TIMEOUT_SECONDS = float(cfg["speedtest_ping_timeout"])
+    SPEEDTEST_BINARY = cfg["speedtest_binary"]
 
 
 class SpeedTester:
@@ -176,7 +183,7 @@ class SpeedTester:
 
             cmd = [
 
-                "/usr/local/bin/speedtest",
+                SPEEDTEST_BINARY,
 
                 "-f",
                 "json",
@@ -513,7 +520,13 @@ def schedule_speed_tests(queue):
 
 def main(queue, shutdown_event):
 
-    print("Start??")
+    load_settings()
+    if not API_URL:
+        queue.put({"name": SERVICE_NAME, "status": "NOK",
+                   "message": "Not configured: set speedtest_api_url in settings.db (table stg), then restart."})
+        shutdown_event.wait()
+        return
+
     queue.put({
 
         "name": SERVICE_NAME,

@@ -11,7 +11,7 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 from multiprocessing import Event
 
-from swifty_config import db_path, secret_path
+from swifty_config import db_path, read_stg, secret_path
 
 SERVICE_NAME = "screens"
 
@@ -164,9 +164,12 @@ def main(queue, shutdown_event: Event):
         poster = ScreenPoster(queue)
 
         observers = []
-        post_delay = 5
+        post_delay = int(read_stg("screens_post_delay")["screens_post_delay"])
 
         for game, path in poster.paths.items():
+            if not os.path.isdir(path):
+                log(queue, "NOK", f"Folder missing, skipped ({game}): {path}")
+                continue
             handler = ScreenshotHandler(
                 poster=poster,
                 game=game,

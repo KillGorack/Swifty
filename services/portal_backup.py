@@ -12,16 +12,16 @@ from multiprocessing import Event
 
 import requests
 
-from swifty_config import secret_path, service_settings
+from swifty_config import read_stg, secret_path
 from services.cron import CronJob, run_pending
 
 SERVICE_NAME = "portal_backup"
 
-API_URL = "https://www.killgorack.com/PX4/api.php"
-_DEST = service_settings(SERVICE_NAME)["dest"]
-DEST = Path(_DEST).expanduser() if _DEST else None
-MAX_BYTES = 1 << 30        # keep the newest copies that fit in 1 GB together (always at least one)
-SCHEDULE = "30 5 * * *"    # daily 05:30, also once at service start
+# All of these are settings (stg table of settings.db), loaded when the service starts: see main().
+API_URL = ""
+DEST = None
+MAX_BYTES = 1 << 30        # keep the newest copies that fit together in portal_max_gb (always at least one)
+SCHEDULE = ""              # cron expression; the pull also runs once at service start
 
 # Line 1: the API key's ID, line 2: the key. Its role on the portal must be "Backup download".
 KEY_FILE = secret_path("portal_key.txt")
@@ -144,8 +144,14 @@ def pull(queue):
 # Service entrypoint
 # -------------------------
 def main(queue, shutdown_event: Event):
-    if DEST is None:
-        log(queue, "NOK", "Not configured: set settings.portal_backup.dest in config.json, then restart.")
+    global API_URL, DEST, MAX_BYTES, SCHEDULE
+    cfg = read_stg("portal_api_url", "portal_dest", "portal_max_gb", "portal_schedule")
+    API_URL = cfg["portal_api_url"]
+    DEST = Path(cfg["portal_dest"]).expanduser() if cfg["portal_dest"] else None
+    MAX_BYTES = int(float(cfg["portal_max_gb"]) * (1 << 30))
+    SCHEDULE = cfg["portal_schedule"]
+    if DEST is None or not API_URL:
+        log(queue, "NOK", "Not configured: set portal_api_url and portal_dest in settings.db (table stg), then restart.")
         shutdown_event.wait()
         return
 

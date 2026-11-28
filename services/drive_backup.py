@@ -13,20 +13,19 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from multiprocessing import Event
 
-from swifty_config import db_path, secret_path, service_settings
+from swifty_config import db_path, read_stg, secret_path, split_lines
 from services.cron import CronJob, run_pending
 
 SERVICE_NAME = "drive_backup"
 
-_CFG = service_settings(SERVICE_NAME)    # per-machine: ~/.config/swifty/config.json
-REPO = _CFG["repo"]
+# All of these are settings (stg table of settings.db), loaded when the service starts: see main().
+REPO = ""                              # restic repository
 PASS_FILE = secret_path("restic_pass.txt")   # without it the backups can't be read: keep a copy off this PC
-SCHEDULE = "0 1 * * 2"                 # Tuesday 01:00, after Monday's zips
+SCHEDULE = ""                          # cron expression
 CATCH_UP = timedelta(days=8)           # at start, run now if the last snapshot is older than this
-
-EXTRA_SOURCES = _CFG["extra_sources"]
-EXCLUDES = _CFG["excludes"]            # editor caches, rebuilt on open
-KEEP = ["--keep-weekly", "8", "--keep-monthly", "12"]
+EXTRA_SOURCES = []                     # folders to back up besides the backups table's sources
+EXCLUDES = []                          # patterns to skip
+KEEP = []                              # restic --keep-weekly / --keep-monthly
 
 
 # -------------------------
@@ -129,8 +128,17 @@ def run_backup(queue, shutdown_event):
 # Service entrypoint
 # -------------------------
 def main(queue, shutdown_event: Event):
+    global REPO, SCHEDULE, CATCH_UP, EXTRA_SOURCES, EXCLUDES, KEEP
+    cfg = read_stg("drive_repo", "drive_extra_sources", "drive_excludes", "drive_schedule",
+                   "drive_catch_up_days", "drive_keep_weekly", "drive_keep_monthly")
+    REPO = cfg["drive_repo"]
+    SCHEDULE = cfg["drive_schedule"]
+    CATCH_UP = timedelta(days=int(cfg["drive_catch_up_days"]))
+    EXTRA_SOURCES = split_lines(cfg["drive_extra_sources"])
+    EXCLUDES = split_lines(cfg["drive_excludes"])
+    KEEP = ["--keep-weekly", cfg["drive_keep_weekly"], "--keep-monthly", cfg["drive_keep_monthly"]]
     if not REPO:
-        log(queue, "NOK", "Not configured: set settings.drive_backup.repo in config.json, then restart.")
+        log(queue, "NOK", "Not configured: set drive_repo in settings.db (table stg), then restart.")
         shutdown_event.wait()
         return
 
