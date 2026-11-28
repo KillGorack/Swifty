@@ -1,0 +1,14 @@
+build/
+dist/
+__pycache__/
+*.egg-info/
+venv/
+.venv/
+
+# Data and secrets live in ~/.config/swifty, never in the repo
+*.db
+*.log
+key.txt
+portal_key.txt
+restic_pass.txt
+*.bak*

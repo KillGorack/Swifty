@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swifty"
+dynamic = ["version"]                      # from version.py, the single source
+description = "Small service supervisor with a web dashboard: backups, screenshots, music, speed tests"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["flask>=3.0", "requests>=2.32", "croniter>=6.0"]
+
+[project.optional-dependencies]
+# Only needed on machines that run these services (pipx install "swifty[music]")
+screens = ["watchdog>=6.0"]
+music = ["watchdog>=6.0", "tinytag>=2.2"]
+all = ["watchdog>=6.0", "tinytag>=2.2"]
+
+[project.scripts]
+swifty = "swifty:main"
+
+[tool.setuptools]
+py-modules = ["swifty", "swifty_config", "dashboard", "version"]
+packages = ["services"]
+
+[tool.setuptools.dynamic]
+version = { attr = "version.VERSION" }

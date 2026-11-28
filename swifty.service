@@ -1,0 +1,18 @@
+# Install:  sudo cp swifty.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#           sudo systemctl enable --now swifty
+# Edit User= and the paths if the account is not "dave".
+# Runs at boot with nobody logged in; the data is read from the user's profile.
+[Unit]
+Description=Swifty service supervisor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dave
+Environment=SWIFTY_HOME=/home/dave/.config/swifty
+ExecStart=/home/dave/.local/bin/swifty
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
