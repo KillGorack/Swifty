@@ -60,7 +60,7 @@ On the dev machine: change the code, bump `VERSION` in `version.py`, commit and 
 ```
 pipx upgrade swifty && sudo systemctl restart swifty
 ```
-pipx skips the reinstall when the version number did not change, so always bump it. Test an unpushed change with `pipx install --force /home/dave/dev/python/Swifty`.
+pipx skips the reinstall when the version number did not change, so always bump it. The dev machine installs from its own folder instead, no push needed: `~/dev/python/install.sh Swifty && sudo systemctl restart swifty`.
 
 ## Remove
 ```
