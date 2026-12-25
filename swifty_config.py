@@ -55,6 +55,14 @@ def secret_path(name: str) -> Path:
     return home() / "secrets" / name
 
 
+def read_portal_key(name: str):
+    """A portal API key file, as (ID, key). Line 1: the key's ID, line 2: the key."""
+    lines = [line.strip() for line in secret_path(name).read_text().splitlines() if line.strip()]
+    if len(lines) != 2 or not lines[0].isdigit():
+        raise ValueError(f"{secret_path(name)} needs two lines: the key's ID, then the key")
+    return lines[0], lines[1]
+
+
 # -------------------------
 # First run: create the folder, bring over data from an old in-place install
 # -------------------------

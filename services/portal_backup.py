@@ -12,7 +12,7 @@ from multiprocessing import Event
 
 import requests
 
-from swifty_config import read_stg, secret_path
+from swifty_config import read_portal_key, read_stg
 from services.cron import CronJob, run_pending
 
 SERVICE_NAME = "portal_backup"
@@ -24,7 +24,7 @@ MAX_BYTES = 1 << 30        # keep the newest copies that fit together in portal_
 SCHEDULE = ""              # cron expression; the pull also runs once at service start
 
 # Line 1: the API key's ID, line 2: the key. Its role on the portal must be "Backup download".
-KEY_FILE = secret_path("portal_key.txt")
+KEY_FILE = "portal_key.txt"
 
 
 # -------------------------
@@ -40,8 +40,7 @@ def log(queue, status: str, message: str):
 
 
 def load_key():
-    with open(KEY_FILE) as f:
-        keyid, key = (line.strip() for line in f.readlines()[:2])
+    keyid, key = read_portal_key(KEY_FILE)
     return {"ap": "acs", "ala": "backup", "api": "json", "apikeyid": keyid, "vc": key}
 
 

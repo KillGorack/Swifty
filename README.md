@@ -53,7 +53,7 @@ Swifty's own settings are in `config.json`: which services run, `dashboard` (hos
 
 Lists (`drive_extra_folders`, `drive_exclude_patterns`, `backups_exclude_patterns`) take one entry per line. Schedules are cron expressions: minute hour day-of-month month day-of-week.
 
-Secrets are files in `secrets/` (mode 600): `key.txt` for screens and speed_test, `portal_key.txt` for portal_backup, `restic_pass.txt` for drive_backup.
+Secrets are files in `secrets/` (mode 600): `key.txt` for screens and speed_test (portal role Swifty), `portal_key.txt` for portal_backup (portal role Backup download), both with the key's ID on line 1 and the key on line 2, `restic_pass.txt` for drive_backup.
 
 ## Update
 On the dev machine: change the code, bump `VERSION` in `version.py`, commit and push. On each machine:

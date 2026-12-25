@@ -11,7 +11,7 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 from multiprocessing import Event
 
-from swifty_config import db_path, read_stg, secret_path
+from swifty_config import db_path, read_portal_key, read_stg
 
 SERVICE_NAME = "screens"
 
@@ -53,8 +53,7 @@ class ScreenPoster:
         for name, value in cursor.fetchall():
             self.settings[name] = value
 
-        with open(secret_path("key.txt")) as f:
-            self.settings["apiKey"] = f.readline().strip()
+        self.settings["apiKeyID"], self.settings["apiKey"] = read_portal_key("key.txt")
 
     def _load_paths(self):
         cursor = self.con.cursor()
@@ -88,7 +87,7 @@ class ScreenPoster:
 
                 url = (
                     self.settings["screens_upload_url"]
-                    + "&apikeyid=1&vc="
+                    + "&apikeyid=" + self.settings["apiKeyID"] + "&vc="
                     + self.settings["apiKey"]
                 )
 

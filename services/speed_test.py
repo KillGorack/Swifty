@@ -6,7 +6,7 @@ import requests
 
 from datetime import datetime
 
-from swifty_config import read_stg, secret_path
+from swifty_config import read_portal_key, read_stg
 from services.cron import CronJob, run_pending
 
 
@@ -399,8 +399,7 @@ class SpeedTester:
 
         try:
 
-            with open(secret_path("key.txt")) as f:
-                key_from_file = f.readline().strip()
+            key_id, key_from_file = read_portal_key("key.txt")
 
 
             payload = dict(results)
@@ -417,7 +416,7 @@ class SpeedTester:
             url = (
                 f"{API_URL}"
                 f"?ap=spd"
-                f"&apikeyid=1"
+                f"&apikeyid={key_id}"
                 f"&vc={key_from_file}"
                 f"&api=json"
                 f"&cn=hme"
